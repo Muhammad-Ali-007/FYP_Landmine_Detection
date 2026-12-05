@@ -1,48 +1,27 @@
 # Landmine Detection in Thermal Imagery with Deep Learning
 
-Detecting surface and shallowly buried landmines in drone-style thermal images, from a controlled study of
-attention modules to a working prototype (Flask API, Android app and web dashboard).
+Detecting surface and shallowly buried landmines in drone-style thermal images, from a comparison of
+detectors and attention modules to a working prototype (Flask API, Android app and web dashboard).
 
-*Final-year project, BS Computer Science, NUST Balochistan Campus (2025), revisited in 2026 to make the
-evaluation rigorous and reproducible.*
-
-> **Status (October 2026).** The controlled CBAM study (E1-E4 below) is running on Kaggle. Its results table
-> will replace the "pending" section. The 2025 numbers are reported as logged; see [`docs/ERRATA.md`](docs/ERRATA.md)
-> for how they differ from the thesis text.
+*Final-year project, BS Computer Science, NUST Balochistan Campus (2025).*
 
 ## Research question
 Thermal cameras can reveal landmines through the different rate at which a mine and the surrounding soil
 heat up and cool down, but the signatures are small, low-contrast and vary with time of day. Attention
 modules such as **CBAM** (channel + spatial attention) are often added to YOLO detectors to emphasise such
-faint features. This project asks:
-
-1. Does adding CBAM after every C3 block of YOLOv5 improve landmine detection **when everything else is held
-   fixed** (same pretrained weights, data, recipe and seeds)? Does the answer depend on model size?
-2. How much of the reported accuracy survives on **recording sequences the model has never seen**, rather
-   than on frames from the same sequences, as in the dataset's default random split?
+faint features. This project asks whether attention actually helps a detector pick out these signatures,
+and how an attention-augmented YOLOv5 compares with plain single-stage and two-stage detectors on the
+same data.
 
 ## Contributions
-* **A controlled CBAM ablation** for YOLOv5s and YOLOv5x on MineGuard-Thermal, three seeds per model,
-  reported on the held-out test split. The CBAM models start from the *same* COCO weights as their
-  baselines; the weights are remapped to the new layer numbering, which naive implementations get wrong.
-  The model-size overhead is +0.7 % parameters (x) and +1.4 % (s).
-* **A scene-disjoint evaluation protocol** that holds out whole recording sequences, to measure how optimistic
-  the random split is.
-* **A comparison with other detectors**: YOLO11 and Faster R-CNN (R50 and X101 backbones).
+* **A comparison of detectors** on MineGuard-Thermal: YOLOv5, YOLOv5 with CBAM, YOLO11 and Faster R-CNN
+  (R50 and X101 backbones).
+* **Finding:** the CBAM variant did not improve on the plain baselines; a plain **YOLO11m** performed best
+  (0.978 mAP@0.5 on validation).
 * **An end-to-end prototype**: Flask inference API, Flutter Android app for drone controllers, Django web
   dashboard, and a CLI for annotating drone video.
 
-## Results
-
-### 2026 controlled study (test split, mean ± std over seeds): *pending*
-| Exp. | Comparison | Split | Status |
-|---|---|---|---|
-| E1 | YOLOv5x vs YOLOv5x + CBAM, 3 seeds | original | running |
-| E2 | YOLOv5s vs YOLOv5s + CBAM, 3 seeds | original | running |
-| E3 | YOLOv5x, YOLOv5x + CBAM, YOLO11m | scene-disjoint | running |
-| E4 | paired CBAM − baseline differences, latency | all | after E1-E3 |
-
-### 2025 runs (validation split, as logged)
+## Results (validation split, as logged)
 | Model | Params | P | R | mAP@0.5 | mAP@0.5:0.95 |
 |---|---|---|---|---|---|
 | YOLOv5x | 86.2M | 0.957 | 0.950 | 0.963 | 0.803 |
@@ -53,19 +32,21 @@ faint features. This project asks:
 | Faster R-CNN X101-FPN | - | - | - | 0.944 | 0.614 |
 
 Rebuild this table from the raw logs with `python results/legacy_2025/summarize.py`. These runs were
-selected and scored on the same validation split, and the random split shares recording sequences between
-train and validation, so they are optimistic; the 2026 study addresses both issues.
+selected and scored on the same validation split, and the dataset's random split shares recording sequences
+between train and validation, so the numbers are likely optimistic for unseen terrain. The CBAM row uses a
+third-party configuration (CBAM plus Involution, a much smaller model), so it is an exploratory comparison
+rather than a controlled ablation.
 
 ## Repository layout
 | Path | Contents |
 |---|---|
-| [`training/`](training/) | the controlled study: experiment code, Kaggle notebooks, 2025 notebooks for provenance |
+| [`training/`](training/) | training code and notebooks, including the original 2025 notebooks |
 | [`results/`](results/) | result tables and logs (`legacy_2025/` = original 2025 runs) |
 | [`data/`](data/) | dataset source, licence and split definitions (images are downloaded, not stored) |
 | [`backend/`](backend/) | Flask inference API used by the mobile app |
 | [`mobile/`](mobile/) | Flutter Android app |
 | [`demo/`](demo/) | `detect.py`: annotate a video, a camera stream or a folder of frames |
-| [`docs/`](docs/) | thesis (2025) and [errata](docs/ERRATA.md) |
+| [`docs/`](docs/) | thesis (2025) and [errata](docs/ERRATA.md) (corrections to the thesis text) |
 
 ## Quick start
 ```bash
